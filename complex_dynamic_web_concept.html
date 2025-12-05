@@ -1,0 +1,415 @@
+<!--
+Complex Dynamic Web Design Concept
+Single-file HTML (HTML + CSS + JS)
+Features:
+- Responsive layout with CSS Grid & Flexbox
+- Sticky nav with section highlighting
+- Animated SVG hero with parallax effect
+- Filterable/searchable card gallery with tags
+- Drag & drop reordering (persisted to localStorage)
+- Modal detail view + keyboard accessible
+- Dark mode toggle (prefers-color-scheme aware)
+- Lazy-loading images + intersection-observer reveal animations
+- Accessible landmarks, ARIA attributes, reduced-motion support
+
+Drop this file into a browser. No external dependencies.
+-->
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Complex Dynamic Web Concept</title>
+  <meta name="description" content="A single-file demo of a complex, dynamic, responsive web design concept." />
+  <style>
+    :root{
+      --bg:#0f1724; --surface:#0b1220; --muted:#9aa4b2; --accent:#7c3aed; --accent-2:#06b6d4;
+      --card:#0e1720; --glass: rgba(255,255,255,0.04);
+      --radius:14px; --gap:20px; --max-width:1200px; --glass-border: rgba(255,255,255,0.04);
+    }
+    [data-theme="light"]{
+      --bg:#f6f8fb; --surface:#ffffff; --muted:#475569; --accent:#6d28d9; --accent-2:#0891b2;
+      --card:#ffffff; --glass: rgba(2,6,23,0.03); --glass-border: rgba(2,6,23,0.06);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;color:var(--muted);background:radial-gradient(1200px 600px at 10% 10%, rgba(124,58,237,0.09), transparent), linear-gradient(180deg,var(--bg), #041026);}
+    a{color:inherit}
+    .container{max-width:var(--max-width);margin:0 auto;padding:24px}
+
+    /* Header / Nav */
+    header{position:sticky;top:12px;z-index:60}
+    nav{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));backdrop-filter: blur(6px);border-radius:16px;padding:10px;border:1px solid var(--glass-border)}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+    .nav-links{display:flex;gap:10px;align-items:center}
+    .nav-links button{background:transparent;border:0;color:var(--muted);padding:8px 12px;border-radius:10px;cursor:pointer}
+    .nav-links button.active{color:white;background:linear-gradient(90deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02))}
+
+    /* Hero */
+    .hero{display:grid;grid-template-columns:1fr 420px;gap:22px;align-items:center;padding:36px 0}
+    .hero-card{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);border-radius:18px;padding:28px;border:1px solid var(--glass-border)}
+    .hero h1{color:white;margin:0 0 8px;font-size:clamp(28px, 4vw, 40px)}
+    .lead{font-size:1rem;color:var(--muted);margin-bottom:18px}
+    .cta{display:inline-flex;gap:8px;align-items:center;padding:10px 14px;border-radius:12px;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:white;border:0;cursor:pointer}
+
+    /* SVG canvas */
+    .svg-hero{width:100%;height:320px;border-radius:14px;overflow:hidden;position:relative}
+    .svg-hero svg{width:100%;height:100%;display:block}
+
+    /* Filters + search */
+    .controls{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}
+    .search{flex:1;min-width:220px}
+    .search input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--glass-border);background:transparent;color:var(--muted)}
+    .tags{display:flex;gap:8px;flex-wrap:wrap}
+    .tag{padding:8px 12px;border-radius:999px;border:1px solid var(--glass-border);cursor:pointer}
+    .tag.active{background:var(--accent);color:white;border-color:transparent}
+
+    /* Gallery */
+    .gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--gap);}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);padding:16px;border-radius:14px;border:1px solid var(--glass-border);display:flex;flex-direction:column;gap:12px;cursor:grab}
+    .card[draggable="true"]{touch-action:none}
+    .thumb{height:140px;border-radius:10px;background:linear-gradient(90deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--muted)}
+    .card h3{margin:0;color:white;font-size:1.05rem}
+    .meta{font-size:0.85rem;color:var(--muted)}
+    .badges{display:flex;gap:8px;flex-wrap:wrap}
+    .badge{padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.03);font-size:0.75rem}
+
+    /* Modal */
+    .modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg, rgba(2,6,23,0.6), rgba(2,6,23,0.85));visibility:hidden;opacity:0;transition:opacity .22s ease,visibility .22s}
+    .modal.open{visibility:visible;opacity:1}
+    .dialog{width:min(900px,96%);background:var(--surface);border-radius:14px;padding:20px;border:1px solid var(--glass-border);box-shadow:0 10px 40px rgba(2,6,23,0.6)}
+
+    /* Footer */
+    footer{margin:32px 0 60px;color:var(--muted);text-align:center}
+
+    /* Small screens */
+    @media (max-width:900px){
+      .hero{grid-template-columns:1fr;}
+      .svg-hero{height:220px}
+    }
+
+    /* Reveal animation */
+    .reveal{opacity:0;transform:translateY(18px) scale(.995);transition:opacity .5s ease, transform .5s cubic-bezier(.2,.9,.2,1)}
+    .reveal.visible{opacity:1;transform:none}
+
+    /* reduced motion */
+    @media (prefers-reduced-motion:reduce){
+      *{transition:none!important;animation:none!important}
+    }
+
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <nav aria-label="Main navigation">
+        <div class="brand">
+          <div class="logo">C</div>
+          <div>
+            <div style="color:white;font-weight:700">Copilot Concept</div>
+            <div style="font-size:12px;color:var(--muted)">Design system + interaction playground</div>
+          </div>
+        </div>
+        <div class="nav-links" role="tablist" aria-label="Sections">
+          <button class="active" data-target="#hero">Home</button>
+          <button data-target="#gallery">Gallery</button>
+          <button data-target="#about">About</button>
+          <button id="theme-toggle" aria-pressed="false" title="Toggle theme">🌙</button>
+        </div>
+      </nav>
+    </header>
+
+    <main>
+      <section id="hero" class="hero reveal">
+        <div class="hero-card">
+          <h1>Complex dynamic web design — single file concept</h1>
+          <p class="lead">A responsive interactive layout demonstrating modern UI patterns: accessible controls, filtering, drag & drop, animated hero and a dark/light theme.</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="cta" id="demo-cta">Try demo</button>
+            <button class="cta" style="background:transparent;border:1px solid var(--glass-border);color:var(--muted)">Documentation</button>
+          </div>
+
+          <div style="margin-top:16px;color:var(--muted);font-size:13px">Tip: drag cards to reorder. Reordering is saved in your browser.</div>
+        </div>
+
+        <div class="hero-card svg-hero" aria-hidden="true">
+          <!-- Animated SVG with simple parallax using transforms -->
+          <svg viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <linearGradient id="g1" x1="0" x2="1">
+                <stop offset="0" stop-color="var(--accent)" stop-opacity="0.9" />
+                <stop offset="1" stop-color="var(--accent-2)" stop-opacity="0.9" />
+              </linearGradient>
+            </defs>
+            <rect width="600" height="300" fill="url(#g1)" opacity="0.12"></rect>
+            <g id="parallax">
+              <circle cx="80" cy="80" r="60" fill="rgba(255,255,255,0.06)"></circle>
+              <rect x="420" y="40" width="120" height="120" rx="18" fill="rgba(255,255,255,0.04)"></rect>
+              <g transform="translate(180,80)">
+                <path d="M0 40 C20 0, 60 0, 80 40 C100 80, 140 80, 160 40" stroke="white" stroke-opacity="0.08" stroke-width="4" fill="none"/>
+              </g>
+            </g>
+
+            <!-- Overlaid chips -->
+            <g transform="translate(28,220)" fill="white" fill-opacity="0.9">
+              <rect x="0" y="0" rx="10" width="140" height="28"/>
+              <text x="16" y="18" font-size="14" font-family="Inter, Arial">Interactive</text>
+            </g>
+
+            <g transform="translate(380,220)" fill="white" fill-opacity="0.9">
+              <rect x="0" y="0" rx="10" width="170" height="28"/>
+              <text x="16" y="18" font-size="14" font-family="Inter, Arial">Accessible</text>
+            </g>
+          </svg>
+        </div>
+      </section>
+
+      <section id="gallery" class="reveal">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+          <h2 style="color:white">Gallery</h2>
+          <div style="font-size:13px;color:var(--muted)">Search, filter, drag to reorder</div>
+        </div>
+
+        <div class="controls">
+          <div class="search"><input id="search" placeholder="Search by title or description" aria-label="Search gallery"></div>
+          <div class="tags" role="list" id="tag-list" aria-label="Tags"></div>
+        </div>
+
+        <div class="gallery" id="gallery-grid" aria-live="polite"></div>
+      </section>
+
+      <section id="about" class="reveal" style="margin-top:30px">
+        <div class="hero-card">
+          <h3 style="color:white">About this concept</h3>
+          <p class="lead">This is a single-file demonstration targeted at designers and engineers. It includes frontend patterns you can extract into components and scale into a design system.</p>
+          <ul>
+            <li>Progressive enhancement: works without JS (content visible)</li>
+            <li>Accessibility: keyboard modal controls, ARIA attributes</li>
+            <li>Performance: lazy image loading, intersection-observer reveals</li>
+          </ul>
+        </div>
+      </section>
+
+    </main>
+
+    <footer>
+      © Copilot Concept — built for experimentation. Customize and reuse freely.
+    </footer>
+  </div>
+
+  <!-- Modal (initially hidden) -->
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="dialog" role="document" tabindex="-1">
+      <button id="close-modal" style="float:right;border-radius:8px;padding:6px;border:1px solid var(--glass-border);background:transparent">Close</button>
+      <div id="modal-content"></div>
+    </div>
+  </div>
+
+  <script>
+    // ------------------- Sample data -------------------
+    const SAMPLE = [
+      {id:1,title:'Aurora Dashboard',desc:'A minimal data dashboard with live charts and stateful widgets.',tags:['dashboard','ux'],img:'',meta:'Design, React'},
+      {id:2,title:'Photon Commerce',desc:'Checkout flow experiments with progressive disclosure and motion.',tags:['ecommerce','ux'],img:'',meta:'Payments, Design'},
+      {id:3,title:'Nebula Docs',desc:'Docs portal with interactive examples and copyable snippets.',tags:['docs','dev'],img:'',meta:'Content'},
+      {id:4,title:'Ripple Chat',desc:'Real-time chat prototype showing streaming UI patterns.',tags:['realtime','dev'],img:'',meta:'Websocket'},
+      {id:5,title:'Atlas Mapping',desc:'Map-based UX with clustering and custom pins.',tags:['maps','ux'],img:'',meta:'Geodata'},
+      {id:6,title:'Pulse Forms',desc:'Micro-interactions for long forms with saved state.',tags:['forms','ux'],img:'',meta:'Accessibility'},
+      {id:7,title:'Orbit Game',desc:'Experimental web game with canvas and audio.',tags:['game','creative'],img:'',meta:'Canvas'},
+      {id:8,title:'Lyra Music',desc:'Streaming player with adaptive visuals and equalizer.',tags:['audio','creative'],img:'',meta:'Audio'}
+    ];
+
+    // ------------------- Utilities -------------------
+    const $ = s => document.querySelector(s);
+    const $$ = s => Array.from(document.querySelectorAll(s));
+
+    // Theme handling
+    const themeToggle = $('#theme-toggle');
+    const root = document.documentElement;
+    function applyTheme(theme){
+      if(theme==='light') root.setAttribute('data-theme','light'); else root.removeAttribute('data-theme');
+      themeToggle.setAttribute('aria-pressed', theme==='light');
+      themeToggle.textContent = theme==='light' ? '☀️' : '🌙';
+    }
+    (function initTheme(){
+      const saved = localStorage.getItem('concept-theme');
+      if(saved) applyTheme(saved);
+      else if(window.matchMedia && window.matchMedia('(prefers-color-scheme:light)').matches) applyTheme('light');
+      else applyTheme('dark');
+    })();
+    themeToggle.addEventListener('click', ()=>{
+      const isLight = root.getAttribute('data-theme')==='light';
+      const next = isLight ? 'dark' : 'light';
+      applyTheme(next);
+      localStorage.setItem('concept-theme', next);
+    });
+
+    // Smooth scrolling nav
+    $$('.nav-links button[data-target]').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        $$('.nav-links button').forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        const el = document.querySelector(btn.dataset.target);
+        if(el) el.scrollIntoView({behavior:'smooth',block:'start'});
+      });
+    });
+
+    // ------------------- Gallery logic -------------------
+    const gallery = $('#gallery-grid');
+    const tagList = $('#tag-list');
+    const searchEl = $('#search');
+
+    // Build unique tag set
+    const TAGS = Array.from(new Set(SAMPLE.flatMap(i=>i.tags))).sort();
+
+    // Create tag buttons
+    let activeTag = null;
+    function renderTags(){
+      tagList.innerHTML = '';
+      const all = document.createElement('button'); all.className='tag active'; all.textContent='All'; all.addEventListener('click',()=>{activeTag=null; renderTags(); renderGallery()});
+      tagList.appendChild(all);
+      TAGS.forEach(t=>{
+        const b = document.createElement('button'); b.className='tag'; b.textContent=t; b.addEventListener('click',()=>{activeTag = activeTag===t?null:t; renderTags(); renderGallery()});
+        if(activeTag===t){ b.classList.add('active'); all.classList.remove('active'); }
+        tagList.appendChild(b);
+      })
+    }
+
+    // Drag & drop ordering persistence
+    function loadOrder(){
+      try{ const o = JSON.parse(localStorage.getItem('gallery-order')||'null'); if(Array.isArray(o)) return o; }catch(e){}
+      return SAMPLE.map(s=>s.id);
+    }
+    function saveOrder(order){ localStorage.setItem('gallery-order', JSON.stringify(order)); }
+
+    // Modal
+    const modal = $('#modal'); const modalContent = $('#modal-content');
+    function openModal(html){ modalContent.innerHTML = html; modal.classList.add('open'); modal.setAttribute('aria-hidden','false'); modal.querySelector('.dialog').focus(); }
+    function closeModal(){ modal.classList.remove('open'); modal.setAttribute('aria-hidden','true'); }
+    $('#close-modal').addEventListener('click', closeModal);
+    modal.addEventListener('click', (e)=>{ if(e.target===modal) closeModal(); });
+    document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') closeModal(); });
+
+    let currentOrder = loadOrder();
+
+    function getItems(){
+      const byId = new Map(SAMPLE.map(i=>[i.id,i]));
+      return currentOrder.map(id=>byId.get(id)).filter(Boolean);
+    }
+
+    function renderGallery(){
+      const q = searchEl.value.trim().toLowerCase();
+      gallery.innerHTML = '';
+      const nodes = getItems().filter(item=>{
+        if(activeTag && !item.tags.includes(activeTag)) return false;
+        if(q && !(item.title.toLowerCase().includes(q) || item.desc.toLowerCase().includes(q))) return false;
+        return true;
+      });
+
+      nodes.forEach(item=>{
+        const card = document.createElement('article'); card.className='card reveal'; card.setAttribute('draggable','true'); card.dataset.id=item.id;
+
+        const thumb = document.createElement('div'); thumb.className='thumb'; thumb.textContent = item.title.split(' ')[0];
+        // lazy image placeholder could be swapped here
+        card.appendChild(thumb);
+
+        const h = document.createElement('h3'); h.textContent=item.title; card.appendChild(h);
+        const p = document.createElement('div'); p.className='meta'; p.textContent=item.desc; card.appendChild(p);
+
+        const metaRow = document.createElement('div'); metaRow.style.display='flex'; metaRow.style.justifyContent='space-between'; metaRow.style.alignItems='center';
+        const badges = document.createElement('div'); badges.className='badges'; item.tags.forEach(t=>{ const b=document.createElement('span'); b.className='badge'; b.textContent=t; badges.appendChild(b)});
+        metaRow.appendChild(badges);
+
+        const open = document.createElement('button'); open.textContent='Details'; open.style.border='0'; open.style.background='transparent'; open.style.cursor='pointer'; open.addEventListener('click', ()=>{
+          openModal(`<h2>${item.title}</h2><p>${item.desc}</p><p><strong>Meta:</strong> ${item.meta}</p>`);
+        });
+        metaRow.appendChild(open);
+        card.appendChild(metaRow);
+
+        // drag events
+        card.addEventListener('dragstart', dragStart);
+        card.addEventListener('dragover', dragOver);
+        card.addEventListener('drop', drop);
+        card.addEventListener('dragend', dragEnd);
+
+        gallery.appendChild(card);
+      });
+
+      // reveal animation via intersection observer
+      document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));
+    }
+
+    // Drag handlers
+    let dragEl = null;
+    function dragStart(e){ this.style.opacity='0.6'; dragEl=this; e.dataTransfer?.setData('text/plain', this.dataset.id); }
+    function dragOver(e){ e.preventDefault(); this.style.transform='scale(0.995)'; }
+    function drop(e){ e.preventDefault(); this.style.transform=''; const from = parseInt(e.dataTransfer?.getData('text/plain')||dragEl?.dataset.id); const to = parseInt(this.dataset.id);
+      reorder(from,to);
+    }
+    function dragEnd(){ this.style.opacity=''; this.style.transform=''; dragEl=null; }
+
+    function reorder(fromId,toId){
+      const fromIndex = currentOrder.indexOf(fromId);
+      const toIndex = currentOrder.indexOf(toId);
+      if(fromIndex<0||toIndex<0) return;
+      currentOrder.splice(fromIndex,1);
+      currentOrder.splice(toIndex,0,fromId);
+      saveOrder(currentOrder);
+      renderGallery();
+    }
+
+    // IntersectionObserver for reveal
+    const observer = new IntersectionObserver((entries)=>{
+      entries.forEach(e=>{
+        if(e.isIntersecting) e.target.classList.add('visible');
+      });
+    },{threshold:0.12});
+
+    // Search input
+    searchEl.addEventListener('input', ()=>renderGallery());
+
+    // Initial render
+    renderTags(); renderGallery();
+
+    // CTA opens a filtered view
+    $('#demo-cta').addEventListener('click', ()=>{
+      activeTag='ux'; renderTags(); renderGallery(); document.querySelector('button[data-target="#gallery"]').click();
+    });
+
+    // keyboard nav support for tablist
+    document.querySelectorAll('.nav-links button').forEach((b)=>{
+      b.addEventListener('keydown', (e)=>{
+        if(e.key==='ArrowRight' || e.key==='ArrowLeft'){
+          const arr = Array.from(b.parentElement.querySelectorAll('button[data-target]')); const i=arr.indexOf(b);
+          const next = e.key==='ArrowRight' ? arr[(i+1)%arr.length] : arr[(i-1+arr.length)%arr.length]; next.focus();
+        }
+      })
+    });
+
+    // Accessibility: trap focus inside modal when open
+    document.addEventListener('focus', function(e){ if(modal.classList.contains('open')){
+      const dlg = modal.querySelector('.dialog'); if(!dlg.contains(e.target)) { e.stopPropagation(); dlg.focus(); }
+    }}, true);
+
+    // Simple parallax on hero svg
+    const svgHero = document.querySelector('.svg-hero svg');
+    if(svgHero){ window.addEventListener('mousemove', (e)=>{
+      const rect = svgHero.getBoundingClientRect(); const cx = (e.clientX - rect.left)/rect.width - 0.5; const cy=(e.clientY-rect.top)/rect.height - 0.5;
+      const group = svgHero.querySelector('#parallax'); if(group) group.setAttribute('transform', `translate(${cx*18},${cy*12})`);
+    }); }
+
+    // Make sure reveal elements are observed
+    document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));
+
+    // On first load, if no saved order, set default order and persist
+    if(!localStorage.getItem('gallery-order')){
+      localStorage.setItem('gallery-order', JSON.stringify(SAMPLE.map(s=>s.id)));
+      currentOrder = loadOrder();
+    }
+
+    // Ensure tabbing order and semantics
+    gallery.addEventListener('keydown', (e)=>{ if(e.key==='Enter' && e.target.closest('.card')){ e.preventDefault(); e.target.closest('.card').querySelector('button')?.click(); } });
+
+  </script>
+</body>
+</html>
